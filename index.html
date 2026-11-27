@@ -1,569 +1,963 @@
-<!DOCTYPE html>
+
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ultra No Hesi - Next-Gen WebGL Cutting Up Simulator</title>
-    <style>
-        body, html {
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            background-color: #020205;
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            user-select: none;
-        }
-        #canvas-container {
-            width: 100vw;
-            height: 100vh;
-            position: absolute;
-            top: 0;
-            left: 0;
-            z-index: 1;
-        }
-        #ui-layer {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 10;
-            pointer-events: none;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding: 25px;
-            box-sizing: border-box;
-        }
-        .hud-cluster {
-            display: flex;
-            gap: 20px;
-        }
-        .hud-box {
-            background: linear-gradient(135deg, rgba(15, 15, 30, 0.85), rgba(5, 5, 10, 0.95));
-            padding: 12px 25px;
-            border-radius: 16px;
-            border: 1px solid rgba(0, 255, 204, 0.15);
-            backdrop-filter: blur(12px);
-            pointer-events: auto;
-            color: white;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.6), inset 0 1px 1px rgba(255,255,255,0.1);
-        }
-        #score-title { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #889; }
-        #score-val { font-size: 36px; font-weight: 800; color: #00ffcc; text-shadow: 0 0 15px rgba(0,255,204,0.4); font-family: monospace; }
-        
-        #cluster-right {
-            align-self: flex-end;
-            display: flex;
-            flex-direction: column;
-            align-items: flex-end;
-            gap: 10px;
-        }
-        #speed-o-meter {
-            text-align: right;
-            border-right: 5px solid #ff0055;
-            min-width: 140px;
-        }
-        #speed-val { font-size: 52px; font-weight: 900; color: #fff; line-height: 1; font-family: monospace; }
-        #speed-unit { font-size: 12px; color: #ff0055; font-weight: bold; letter-spacing: 1px; }
-        
-        /* RPM Gauge */
-        #rpm-bar-container {
-            width: 180px;
-            height: 8px;
-            background: rgba(255,255,255,0.1);
-            border-radius: 4px;
-            overflow: hidden;
-            margin-top: 5px;
-        }
-        #rpm-bar {
-            width: 0%;
-            height: 100%;
-            background: linear-gradient(90deg, #00ffcc, #ffaa00, #ff0055);
-            transition: width 0.05s linear;
-        }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FORGE AI Studio</title>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style>
+:root{--bg:#090b12;--side:#0e1220;--panel:#131a2a;--panel2:#1a2336;--line:#28334b;--text:#eef2ff;--muted:#8995ad;--purple:#9b75ff;--cyan:#67d9ed;--green:#43d6a5;--red:#ff7185;--radius:13px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,Segoe UI,Arial,sans-serif;height:100vh;overflow:hidden}
+button,input,textarea{font:inherit}
+button{color:inherit;cursor:pointer}
+.app{height:100vh;display:grid;grid-template-columns:245px minmax(0,1fr);grid-template-rows:58px minmax(0,1fr)}
+.sidebar{grid-row:1/3;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:15px;gap:12px;min-width:0}
+.brand{font-weight:950;letter-spacing:2px;font-size:22px}
+.brand span{color:var(--purple)}
+.tagline{font-size:9px;letter-spacing:1.6px;color:var(--muted);margin-top:-10px}
+.side-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+.btn:hover{border-color:var(--purple);background:#26213a}
+.primary{background:linear-gradient(120deg,#8058e9,#5940b4);border:0;font-weight:700}
+.primary:hover{filter:brightness(1.12)}
+.muted{color:var(--muted)}
+.label{font-size:10px;letter-spacing:1.5px;color:var(--muted);font-weight:700}
+.project-list{overflow:auto;min-height:55px;max-height:130px}
+.project-entry{padding:8px 9px;border-radius:8px;color:#bac4d8;cursor:pointer;display:flex;gap:7px;align-items:center;font-size:12px}
+.project-entry.active,.project-entry:hover{background:var(--panel2);color:white}
+.tree{flex:1;overflow:auto;min-height:80px;padding-right:2px}
+.tree-row{display:flex;align-items:center;gap:7px;padding:6px 7px;border-radius:7px;font-size:12px;cursor:pointer;white-space:nowrap;color:#b4bfd4}
+.tree-row:hover{background:#1b2436}
+.tree-row.active{background:#30254b;color:#fff}
+.tree-row .file-name{overflow:hidden;text-overflow:ellipsis}
+.tree-row .file-icon{width:14px;text-align:center;color:var(--cyan)}
+.tree-row.dir{color:#dccbff;font-weight:650}
+.side-foot{display:grid;gap:7px}
+.side-foot .btn{font-size:11px;text-align:left}
+.topbar{grid-column:2;display:flex;align-items:center;justify-content:space-between;padding:0 17px;border-bottom:1px solid var(--line);background:#0d111b;min-width:0}
+.top-left,.top-right{display:flex;align-items:center;gap:9px;min-width:0}
+.project-title{font-weight:750;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.model-chip,.status{font-size:10px;padding:6px 9px;border-radius:20px;border:1px solid var(--line);color:#c9baff;white-space:nowrap}
+.status{color:var(--green)}
+.main{grid-column:2;min-width:0;min-height:0;display:flex;flex-direction:column}
+.toolbar{height:48px;flex-shrink:0;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 13px;gap:10px}
+.tabs,.toolbar-actions{display:flex;align-items:center;gap:6px}
+.tab{background:transparent;border:1px solid transparent;color:var(--muted);padding:7px 11px;border-radius:8px;font-size:11px}
+.tab.active{background:#28213e;border-color:#59468a;color:white}
+.toolbar-actions .btn{font-size:11px;padding:7px 10px}
+.work-area{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:10px}
+.pane{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.pane-head{height:40px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#151e2e;border-bottom:1px solid var(--line)}
+.pane-title{font-size:11px;font-weight:750;letter-spacing:.5px}
+.pane-sub{font-size:10px;color:var(--muted)}
+.editor-tabs{display:flex;gap:3px;overflow:auto;min-height:36px;padding:4px 7px;border-bottom:1px solid var(--line)}
+.editor-tab{display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:7px;color:var(--muted);font-size:11px;white-space:nowrap;cursor:pointer}
+.editor-tab.active{background:#28213e;color:white}
+.editor-tab button{background:none;border:0;color:#8792a9;padding:0 2px}
+.editor-wrap{flex:1;min-height:0;position:relative}
+.code-editor{width:100%;height:100%;resize:none;border:0;outline:0;background:#0b101a;color:#dce8ff;padding:17px;font:13px/1.65 Consolas,Monaco,monospace;tab-size:2;white-space:pre;overflow:auto}
+.editor-status{height:27px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border-top:1px solid var(--line);font-size:10px;color:var(--muted)}
+.preview-frame{width:100%;height:100%;border:0;background:white}
+.preview-empty{height:100%;display:grid;place-items:center;text-align:center;padding:25px;color:#64708b}
+.preview-empty strong{display:block;color:#c5d0e8;margin-bottom:7px}
+.bottom{height:205px;flex-shrink:0;border-top:1px solid var(--line);background:#0d111b;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:10px;padding:10px 13px}
+.ai-panel,.log-panel{min-width:0;display:flex;flex-direction:column;gap:8px}
+.ai-head{display:flex;justify-content:space-between;align-items:center}
+.ai-title{font-weight:750;font-size:12px}
+.ai-input{display:flex;gap:8px;min-height:0;flex:1}
+.ai-input textarea{flex:1;min-width:0;resize:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:white;padding:10px;outline:0;font:12px/1.5 Segoe UI,Arial}
+.ai-input textarea:focus{border-color:var(--purple)}
+.ai-buttons{display:flex;flex-direction:column;gap:6px}
+.ai-buttons button{font-size:10px;white-space:nowrap}
+.log{background:#080d16;border:1px solid var(--line);border-radius:9px;overflow:auto;padding:9px;font:10px/1.6 Consolas,monospace;color:#9eacc4;flex:1}
+.log .ok{color:var(--green)}
+.log .err{color:var(--red)}
+.overlay{display:none;position:fixed;inset:0;background:#02040bd9;z-index:20;align-items:center;justify-content:center;padding:18px}
+.dialog{width:min(560px,100%);background:var(--side);border:1px solid var(--line);border-radius:15px;padding:20px}
+.dialog h2{font-size:17px;margin:0 0 14px}
+.dialog label{display:block;font-size:11px;color:#adb8ce;margin:12px 0 6px}
+.dialog input,.dialog select{width:100%;background:#090e18;border:1px solid var(--line);border-radius:8px;color:white;padding:10px;outline:none}
+.dialog-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:17px}
+.help{font-size:10px;line-height:1.6;color:var(--muted)}
+.toast{position:fixed;right:18px;bottom:18px;background:#1a2638;border:1px solid #465575;padding:10px 14px;border-radius:9px;font-size:12px;z-index:40;display:none;max-width:min(420px,90vw)}
+.mobile-tree{display:none}
+@media(max-width:900px){.app{grid-template-columns:205px minmax(0,1fr)}.bottom{grid-template-columns:1fr 190px}.toolbar-actions .btn.optional{display:none}}
+@media(max-width:680px){.app{grid-template-columns:55px minmax(0,1fr)}.sidebar{padding:9px 6px}.brand{font-size:10px;letter-spacing:0}.tagline,.side-label,.project-list,.side-actions .wide-label,.side-foot .wide-label{display:none}.side-actions{grid-template-columns:1fr}.side-actions .btn,.side-foot .btn{text-align:center;padding:9px 3px;font-size:12px}.tree{margin-top:4px}.tree-row{padding:7px 3px;justify-content:center}.tree-row .file-name,.tree-row .dir-name{display:none}.topbar{padding:0 8px}.model-chip{display:none}.toolbar{padding:0 6px}.toolbar-actions .btn{font-size:9px;padding:6px}.work-area{grid-template-columns:1fr;grid-template-rows:minmax(180px,1fr) minmax(180px,1fr);padding:6px;gap:6px}.bottom{height:235px;grid-template-columns:1fr;padding:7px}.log-panel{display:none}.ai-buttons{flex-direction:row;flex-wrap:wrap}.ai-buttons button{flex:1}.project-title{max-width:110px}.toolbar .tabs{gap:0}.tab{padding:6px 7px;font-size:10px}}
 
-        #combo-alert {
-            position: absolute;
-            top: 35%;
-            left: 50%;
-            transform: translate(-50%, -50%) scale(0.7);
-            color: #fff;
-            font-size: 46px;
-            font-weight: 900;
-            font-style: italic;
-            text-shadow: 0 0 10px #ff0055, 0 0 30px #ff0055;
-            opacity: 0;
-            transition: all 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            letter-spacing: -1px;
-        }
-        #game-over-screen {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            background: radial-gradient(circle, rgba(15, 10, 25, 0.95) 0%, rgba(5, 5, 10, 0.98) 100%);
-            backdrop-filter: blur(20px);
-            z-index: 100;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            color: white;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.4s ease;
-        }
-        #game-over-screen.active {
-            opacity: 1;
-            pointer-events: auto;
-        }
-        .btn {
-            background: linear-gradient(135deg, #ff0055, #9900ff);
-            border: none;
-            color: white;
-            padding: 16px 45px;
-            font-size: 18px;
-            font-weight: 800;
-            border-radius: 40px;
-            cursor: pointer;
-            margin-top: 25px;
-            box-shadow: 0 8px 30px rgba(255, 0, 85, 0.4);
-            transition: all 0.2s ease;
-            letter-spacing: 1px;
-        }
-        .btn:hover { 
-            transform: translateY(-2px) scale(1.03); 
-            box-shadow: 0 12px 35px rgba(255, 0, 85, 0.6);
-        }
-        .controls-hint {
-            color: #556;
-            margin-top: 20px;
-            font-size: 13px;
-            text-align: center;
-            line-height: 1.6;
-        }
-    </style>
+/* ChatGPT-inspired chat interface, with original FORGE branding */
+.chat-shell{height:100vh;width:100%;display:grid;grid-template-columns:260px minmax(0,1fr);background:#212121;color:#ececec;overflow:hidden}
+.chat-sidebar{background:#171717;border-right:1px solid #292929;display:flex;flex-direction:column;padding:12px;gap:9px;min-width:0}
+.chat-brandrow{height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 5px 3px}
+.chat-brand{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:750;letter-spacing:-.4px}
+.chat-brandmark{width:27px;height:27px;border-radius:9px;display:grid;place-items:center;background:#f4f4f4;color:#171717;font-weight:900;font-size:18px}
+.chat-icon-btn{border:0;background:transparent;color:#b8b8b8;border-radius:8px;width:34px;height:34px;font-size:17px}
+.chat-icon-btn:hover{background:#2a2a2a;color:white}
+.chat-new{display:flex;align-items:center;gap:11px;width:100%;padding:11px 12px;border-radius:9px;border:1px solid #3a3a3a;background:transparent;color:#f2f2f2;text-align:left;font-size:13px}
+.chat-new:hover,.chat-nav:hover{background:#252525}
+.chat-nav{display:flex;align-items:center;gap:11px;width:100%;padding:10px 12px;border:0;border-radius:9px;background:transparent;color:#d1d1d1;text-align:left;font-size:13px}
+.chat-history-title{margin:16px 8px 1px;font-size:11px;color:#888;font-weight:650}
+.chat-search{background:#222;border:1px solid #353535;color:#eee;border-radius:8px;padding:9px 10px;outline:none;width:100%;font-size:12px}
+.chat-search:focus{border-color:#666}
+.chat-thread-list{flex:1;overflow:auto;min-height:60px;padding-right:2px}
+.chat-thread{display:flex;align-items:center;gap:7px;padding:9px 9px;border-radius:8px;color:#c8c8c8;font-size:12px;cursor:pointer}
+.chat-thread:hover,.chat-thread.active{background:#292929;color:#fff}
+.chat-thread-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-thread-delete{border:0;background:none;color:#9b9b9b;opacity:0;padding:2px 5px;font-size:15px}
+.chat-thread:hover .chat-thread-delete{opacity:1}
+.chat-side-bottom{border-top:1px solid #303030;padding-top:10px;display:grid;gap:7px}
+.chat-profile{display:flex;align-items:center;gap:9px;padding:8px 6px;color:#d2d2d2;font-size:11px}
+.chat-profile-mark{width:28px;height:28px;border-radius:50%;background:#4b376e;display:grid;place-items:center;color:white;font-weight:700}
+.chat-main{min-width:0;min-height:0;display:flex;flex-direction:column;position:relative;background:#212121}
+.chat-topbar{height:58px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid #303030;background:#212121}
+.chat-top-left,.chat-top-right{display:flex;align-items:center;gap:10px;min-width:0}
+.chat-model-select{display:flex;align-items:center;gap:7px;background:transparent;border:0;color:#ececec;padding:8px 10px;border-radius:9px;font-size:15px;font-weight:650;cursor:pointer}
+.chat-model-select:hover{background:#2b2b2b}
+.chat-model-sub{font-size:10px;color:#999;font-weight:400}
+.chat-top-action{background:transparent;border:1px solid #3b3b3b;border-radius:8px;padding:8px 11px;color:#ddd;font-size:11px}
+.chat-top-action:hover{background:#2e2e2e}
+.chat-scroll{flex:1;min-height:0;overflow:auto;scroll-behavior:smooth;padding:28px 20px 25px}
+.chat-welcome{max-width:780px;margin:12vh auto 0;text-align:center}
+.chat-welcome-mark{height:48px;width:48px;margin:0 auto 19px;border:1px solid #555;border-radius:16px;display:grid;place-items:center;font-size:24px;color:#f3f3f3;background:linear-gradient(145deg,#303030,#1e1e1e)}
+.chat-welcome h1{font-size:30px;font-weight:600;letter-spacing:-.9px;margin:0 0 9px;color:#f4f4f4}
+.chat-welcome p{margin:0;color:#9b9b9b;font-size:13px;line-height:1.6}
+.chat-suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:32px auto 0;max-width:650px;text-align:left}
+.chat-suggestion{border:1px solid #414141;background:#252525;border-radius:12px;padding:14px 15px;color:#e4e4e4;text-align:left;min-height:76px;transition:.15s}
+.chat-suggestion:hover{background:#2b2b2b;border-color:#626262}
+.chat-suggestion strong{display:block;font-size:12px;font-weight:600;margin-bottom:5px}
+.chat-suggestion span{font-size:11px;color:#999;line-height:1.45}
+.chat-messages{max-width:790px;margin:0 auto;display:flex;flex-direction:column;gap:24px;padding-bottom:18px}
+.chat-message{display:flex;gap:13px;align-items:flex-start;min-width:0}
+.chat-message.user{justify-content:flex-end}
+.chat-message.user .chat-avatar{display:none}
+.chat-avatar{width:29px;height:29px;flex:0 0 29px;border-radius:50%;display:grid;place-items:center;background:#343434;color:white;font-size:13px;font-weight:700;margin-top:2px}
+.chat-message.assistant .chat-avatar{background:#f0f0f0;color:#202020}
+.chat-bubble{min-width:0;max-width:calc(100% - 44px);line-height:1.72;font-size:14px;color:#ececec;overflow-wrap:anywhere}
+.chat-message.user .chat-bubble{max-width:min(78%,620px);background:#303030;border:1px solid #3b3b3b;border-radius:19px;padding:11px 16px;line-height:1.6}
+.chat-message.assistant .chat-bubble{flex:1;padding:1px 0}
+.chat-bubble p{margin:0 0 11px}
+.chat-bubble p:last-child{margin-bottom:0}
+.chat-bubble h1,.chat-bubble h2,.chat-bubble h3{line-height:1.3;margin:19px 0 9px;font-weight:650}
+.chat-bubble h1{font-size:21px}
+.chat-bubble h2{font-size:18px}
+.chat-bubble h3{font-size:15px}
+.chat-bubble ul,.chat-bubble ol{padding-left:23px;margin:8px 0}
+.chat-bubble blockquote{border-left:3px solid #777;padding-left:12px;color:#bbb;margin:10px 0}
+.chat-bubble code{background:#343434;padding:2px 5px;border-radius:5px;font:12px Consolas,monospace;color:#e6d5ff}
+.chat-code{margin:13px 0;border:1px solid #414141;border-radius:11px;overflow:hidden;background:#111}
+.chat-code-head{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:#292929;color:#bcbcbc;font-size:10px}
+.chat-code-head button{background:transparent;border:1px solid #505050;color:#ddd;border-radius:6px;padding:4px 8px;font-size:10px}
+.chat-code pre{margin:0;padding:14px;overflow:auto;white-space:pre;max-height:480px;color:#e2e2e2;font:12px/1.65 Consolas,monospace}
+.chat-message-tools{display:flex;gap:5px;margin-top:8px;opacity:.75}
+.chat-message-tools button{background:transparent;border:0;color:#999;padding:5px 7px;border-radius:6px;font-size:10px}
+.chat-message-tools button:hover{background:#333;color:#eee}
+.chat-composer-area{flex-shrink:0;padding:10px 18px 17px;background:linear-gradient(180deg,rgba(33,33,33,0),#212121 22%)}
+.chat-composer-inner{max-width:790px;margin:0 auto}
+.chat-attachment-list{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 7px}
+.chat-attachment-chip{font-size:10px;background:#303030;border:1px solid #494949;color:#ddd;border-radius:8px;padding:5px 8px}
+.chat-composer{background:#2f2f2f;border:1px solid #4b4b4b;border-radius:22px;padding:10px 12px 8px;box-shadow:0 8px 28px #0003}
+.chat-composer:focus-within{border-color:#656565}
+.chat-composer textarea{width:100%;min-height:34px;max-height:170px;resize:none;border:0;outline:0;background:transparent;color:#f2f2f2;padding:4px 3px 8px;font:14px/1.5 Segoe UI,Arial}
+.chat-composer textarea::placeholder{color:#969696}
+.chat-composer-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chat-composer-tools{display:flex;align-items:center;gap:5px}
+.chat-tool-btn{background:transparent;border:0;color:#c4c4c4;border-radius:18px;padding:7px 10px;font-size:11px}
+.chat-tool-btn:hover{background:#414141;color:white}
+.chat-send{width:34px;height:34px;border:0;border-radius:50%;background:#f2f2f2;color:#171717;font-weight:800;font-size:18px;display:grid;place-items:center}
+.chat-send.stop{background:#b9b9b9}
+.chat-hint{text-align:center;color:#888;font-size:10px;margin-top:9px}
+.chat-thinking{color:#999;font-size:12px}
+.chat-shell.hidden{display:none!important}
+@media(max-width:780px){.chat-shell{grid-template-columns:230px minmax(0,1fr)}.chat-topbar{padding:0 12px}.chat-scroll{padding:18px 12px}.chat-composer-area{padding:8px 10px 13px}}
+@media(max-width:600px){.chat-shell{grid-template-columns:minmax(0,1fr)}.chat-sidebar{position:fixed;z-index:30;left:0;top:0;bottom:0;width:280px;transform:translateX(-105%);transition:transform .2s;box-shadow:15px 0 45px #0008}.chat-sidebar.mobile-open{transform:translateX(0)}.chat-topbar{height:53px}.chat-welcome{margin:8vh auto 0}.chat-welcome h1{font-size:25px}.chat-suggestions{grid-template-columns:1fr;margin-top:23px}.chat-suggestion{min-height:64px}.chat-top-action.project-action{font-size:0;padding:8px 10px}.chat-top-action.project-action:after{content:'Projects';font-size:11px}.chat-message.user .chat-bubble{max-width:88%}.chat-composer-area{padding-bottom:10px}}
+</style>
 </head>
 <body>
 
-    <div id="canvas-container"></div>
-
-    <div id="ui-layer">
-        <div class="hud-cluster">
-            <div id="score-board" class="hud-box">
-                <div id="score-title">SCORE & DISTANCE</div>
-                <div id="score-val">000000</div>
-            </div>
-        </div>
-        
-        <div id="cluster-right">
-            <div id="speed-o-meter" class="hud-box">
-                <div id="speed-val">0</div>
-                <div id="speed-unit">MPH</div>
-                <div id="rpm-bar-container"><div id="rpm-bar"></div></div>
-            </div>
-        </div>
+<div class="chat-shell" id="chatShell">
+ <aside class="chat-sidebar" id="chatSidebar">
+  <div class="chat-brandrow">
+   <div class="chat-brand"><span class="chat-brandmark">F</span> FORGE AI</div>
+   <button class="chat-icon-btn" onclick="forgeToggleSidebar()" title="Close sidebar">◧</button>
+  </div>
+  <button class="chat-new" onclick="forgeNewChat()"><span>＋</span> New chat</button>
+  <button class="chat-nav" onclick="switchToProjects()"><span>▦</span> Project workspace</button>
+  <button class="chat-nav" onclick="openSettings()"><span>⚙</span> Settings</button>
+  <div class="chat-history-title">Your chats</div>
+  <input class="chat-search" id="forgeChatSearch" placeholder="Search chats" oninput="forgeRenderThreads()">
+  <div class="chat-thread-list" id="forgeChatThreads"></div>
+  <div class="chat-side-bottom">
+   <div class="chat-profile"><span class="chat-profile-mark">F</span><span><b>FORGE AI</b><br><span style="color:#929292">Qwen 3.8 27B · High</span></span></div>
+   <div style="font-size:9px;color:#777;padding:0 7px 4px">Independent AI workspace · ChatGPT-inspired layout</div>
+  </div>
+ </aside>
+ <main class="chat-main">
+  <header class="chat-topbar">
+   <div class="chat-top-left">
+    <button class="chat-icon-btn" onclick="forgeToggleSidebar()" title="Toggle sidebar">☰</button>
+    <button class="chat-model-select" onclick="openSettings()">FORGE <span style="color:#999;font-weight:400">AI</span> <span style="font-size:11px;color:#888">⌄</span></button>
+    <span class="chat-model-sub">Qwen 3.8 27B · High thinking</span>
+   </div>
+   <div class="chat-top-right">
+    <button class="chat-top-action project-action" onclick="switchToProjects()">▦ Projects</button>
+    <button class="chat-icon-btn" onclick="openSettings()" title="Settings">⚙</button>
+   </div>
+  </header>
+  <section class="chat-scroll" id="forgeChatScroll">
+   <div class="chat-welcome" id="forgeChatWelcome">
+    <div class="chat-welcome-mark">✳</div>
+    <h1>What can I help you build?</h1>
+    <p>Chat, code, debug, plan projects, and turn ideas into working software.</p>
+    <div class="chat-suggestions">
+     <button class="chat-suggestion" onclick="forgeSuggest('Help me build a complete modern website. Plan the structure, then write the code step by step.')"><strong>⌘ Build a website</strong><span>Design and develop a polished, responsive website.</span></button>
+     <button class="chat-suggestion" onclick="forgeSuggest('Help me debug and improve this code. Explain the root cause and provide a complete fix.')"><strong>⚒ Debug my code</strong><span>Find errors, explain them, and suggest fixes.</span></button>
+     <button class="chat-suggestion" onclick="forgeSuggest('Help me design a Minecraft Bedrock addon with Script API, JSON behavior files and a clear project structure.')"><strong>◈ Create a Minecraft addon</strong><span>Plan behavior packs, scripts, entities, and mechanics.</span></button>
+     <button class="chat-suggestion" onclick="forgeSuggest('Help me plan and build a complete game. Start with the architecture and core gameplay systems.')"><strong>🎮 Make a game</strong><span>Turn a game idea into an actionable development plan.</span></button>
     </div>
-
-    <div id="combo-alert">WHITELINE +1,000</div>
-
-    <div id="game-over-screen">
-        <h1 style="font-size: 72px; font-weight:900; margin-bottom: 5px; background: linear-gradient(to right, #ff0055, #ff5500); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 15px rgba(255,0,85,0.3));">WRECKED</h1>
-        <p style="font-size: 18px; color: #889; letter-spacing:1px;">Traffic cut you off.</p>
-        <div style="font-size: 32px; margin-top: 15px;">TOTAL SCORE: <span id="final-score" style="color: #00ffcc; font-weight: 800;">0</span></div>
-        <button class="btn" onclick="resetGame()">SWIM AGAIN</button>
-        <div class="controls-hint">
-            <b>A / D</b> or <b>← / →</b> to weave smoothly<br>
-            Hold <b>W / ↑</b> for Nitro Redline acceleration
-        </div>
+   </div>
+   <div class="chat-messages" id="forgeChatMessages"></div>
+  </section>
+  <div class="chat-composer-area">
+   <div class="chat-composer-inner">
+    <div class="chat-attachment-list" id="forgeAttachmentList"></div>
+    <div class="chat-composer">
+     <textarea id="forgeChatInput" rows="1" placeholder="Message FORGE AI" aria-label="Message FORGE AI"></textarea>
+     <div class="chat-composer-bottom">
+      <div class="chat-composer-tools">
+       <button class="chat-tool-btn" onclick="document.getElementById('forgeChatFiles').click()">＋ Attach</button>
+       <button class="chat-tool-btn" onclick="forgeUseAsProject()">▦ Build project</button>
+       <button class="chat-tool-btn" onclick="forgeVoiceInput()">🎙 Voice</button>
+      </div>
+      <button class="chat-send" id="forgeChatSend" onclick="forgeChatSend()" title="Send message">↑</button>
+     </div>
     </div>
+    <div class="chat-hint">FORGE can make mistakes. Verify important information and generated code.</div>
+   </div>
+  </div>
+ </main>
+</div>
+<input type="file" id="forgeChatFiles" multiple accept=".txt,.md,.js,.ts,.json,.html,.css,.py,.java,.xml,.yaml,.yml,.csv,.log,.sh,.bat,.sql" hidden>
 
-    <!-- Main Engine Dependencies (Three.js Engine) -->
-    <script src="https://cloudflare.com"></script>
+<div class="app" id="projectStudio" style="display:none">
+<aside class="sidebar">
+ <div class="brand">FORGE <span>AI</span></div><div class="tagline">PROJECT BUILD STUDIO</div>
+ <button class="btn" style="width:100%;text-align:left" onclick="switchToChat()">← Back to chat</button>
+ <div class="side-actions">
+  <button class="btn primary" onclick="newProject()">＋ <span class="wide-label">New project</span></button>
+  <button class="btn" onclick="openSettings()">⚙ <span class="wide-label">API settings</span></button>
+ </div>
+ <div class="label side-label">PROJECTS</div><div id="projectList" class="project-list"></div>
+ <div class="label side-label">FILE EXPLORER</div><div id="fileTree" class="tree"></div>
+ <div class="side-foot">
+  <button class="btn" onclick="addFile()">＋ <span class="wide-label">New file</span></button>
+  <button class="btn" onclick="importZip()">⇧ <span class="wide-label">Import ZIP</span></button>
+  <button class="btn" onclick="exportZip()">⇩ <span class="wide-label">Download project ZIP</span></button>
+ </div>
+</aside>
+<header class="topbar">
+ <div class="top-left"><div class="project-title" id="projectTitle">Untitled Project</div><span class="model-chip">QWEN 3.8 27B · HIGH THINKING</span></div>
+ <div class="top-right"><span class="status" id="status">● Ready</span><button class="btn" onclick="openSettings()">⚙</button></div>
+</header>
+<main class="main">
+ <div class="toolbar">
+  <div class="tabs">
+   <button class="tab active" id="editorTab" onclick="showView('editor')">⌘ Editor</button>
+   <button class="tab" id="previewTab" onclick="showView('preview')">▷ Preview</button>
+   <button class="tab" id="splitTab" onclick="showView('split')">◫ Split</button>
+  </div>
+  <div class="toolbar-actions">
+   <button class="btn optional" onclick="renameCurrentFile()">Rename file</button>
+   <button class="btn optional" onclick="deleteCurrentFile()">Delete file</button>
+   <button class="btn" onclick="downloadCurrentFile()">Download file</button>
+   <button class="btn primary" onclick="refreshPreview()">▶ Run preview</button>
+  </div>
+ </div>
+ <div class="work-area" id="workArea">
+  <section class="pane" id="editorPane">
+   <div class="pane-head"><span class="pane-title">CODE EDITOR</span><span class="pane-sub" id="filePathLabel">No file selected</span></div>
+   <div class="editor-tabs" id="editorTabs"></div>
+   <div class="editor-wrap"><textarea id="editor" class="code-editor" spellcheck="false" placeholder="Choose a file from the explorer or ask FORGE to build a project..."></textarea></div>
+   <div class="editor-status"><span id="editorLanguage">Plain text</span><span id="editorStats">0 lines · 0 characters</span></div>
+  </section>
+  <section class="pane" id="previewPane">
+   <div class="pane-head"><span class="pane-title">LIVE WEBSITE PREVIEW</span><span class="pane-sub" id="previewStatus">Waiting to run</span></div>
+   <div class="editor-wrap" id="previewMount"><div class="preview-empty"><div><strong>✦ Your preview will appear here</strong>Generate a website or open an HTML file, then press Run preview.</div></div></div>
+  </section>
+ </div>
+ <section class="bottom">
+  <div class="ai-panel">
+   <div class="ai-head"><span class="ai-title">✦ AI PROJECT BUILDER</span><span class="muted" style="font-size:10px">Qwen 3.8 27B · Reasoning effort: HIGH</span></div>
+   <div class="ai-input">
+    <textarea id="buildPrompt" placeholder="Describe what you want to build. Example: Create a responsive portfolio website with a projects section, contact form, dark theme and animated navigation..."></textarea>
+    <div class="ai-buttons">
+     <button class="btn primary" id="generateBtn" onclick="generateProject()">✦ Generate project</button>
+     <button class="btn" onclick="modifyProject()">↻ Modify project</button>
+     <button class="btn" onclick="explainProject()">? Explain code</button>
+    </div>
+   </div>
+  </div>
+  <div class="log-panel">
+   <div class="ai-head"><span class="ai-title">BUILD CONSOLE</span><button class="btn" style="font-size:9px;padding:4px 7px" onclick="$('buildLog').innerHTML=''">Clear</button></div>
+   <div class="log" id="buildLog">FORGE Studio initialized.
+Model: qwen/qwen3.8-27b
+Reasoning effort: high
+Ready for your project.</div>
+  </div>
+ </section>
+</main>
+</div>
 
-    <script>
-        // --- MOTORWORLD APPLICATION STATE ---
-        let scene, camera, renderer;
-        let playerCar, highway, traffic = [];
-        let keys = { a: false, d: false, w: false, ArrowLeft: false, ArrowRight: false, ArrowUp: false };
-        let gameActive = true;
-        let score = 0;
-        let speed = 120;
-        let baseSpeed = 120;
-        let maxSpeed = 210;
-        let targetLaneX = 0;
-        const laneWidth = 4.6;
-        const totalLanes = 4;
-        
-        // Dynamic Animation Variables
-        let globalTime = 0;
-        let camVibration = 0;
-        let neonPoles = [];
+<div class="overlay" id="settingsOverlay">
+ <div class="dialog">
+  <h2>⚙ FORGE AI connection</h2>
+  <label>Groq API key</label>
+  <input id="apiKey" type="password" placeholder="Paste a newly generated gsk_ key">
+  <p class="help">This page keeps the key in memory only. It is sent directly to Groq from your browser and is not saved in project files. Anyone with access to the browser session can inspect it. For public hosting, use a private server-side proxy instead.</p>
+  <label>Model</label><input id="modelId" value="qwen/qwen3.8-27b" readonly>
+  <label>Reasoning effort</label><input value="high" readonly>
+  <div class="dialog-actions">
+   <button class="btn" onclick="closeSettings()">Cancel</button>
+   <button class="btn primary" onclick="saveApiKey()">Save key in memory</button>
+   <button class="btn" onclick="testConnection()">Test connection</button>
+  </div>
+ </div>
+</div>
+<div class="overlay" id="nameOverlay">
+ <div class="dialog">
+  <h2 id="nameTitle">New file</h2>
+  <label id="nameLabel">File path</label>
+  <input id="nameInput" placeholder="src/app.js">
+  <div class="dialog-actions">
+   <button class="btn" onclick="closeNameDialog()">Cancel</button>
+   <button class="btn primary" onclick="confirmNameDialog()">Confirm</button>
+  </div>
+ </div>
+</div>
+<div class="overlay" id="analysisOverlay">
+ <div class="dialog">
+  <h2>Project analysis</h2>
+  <textarea id="analysisText" readonly style="width:100%;height:300px;background:#080d16;color:#e8edff;border:1px solid var(--line);border-radius:9px;padding:12px;resize:vertical"></textarea>
+  <div class="dialog-actions">
+   <button class="btn" onclick="closeAnalysis()">Close</button>
+   <button class="btn primary" onclick="copyAnalysis()">Copy analysis</button>
+  </div>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+<input type="file" id="zipInput" accept=".zip,application/zip" hidden>
 
-        function init() {
-            const container = document.getElementById('canvas-container');
-            
-            // 1. Scene setup with rich volumetric Cyber-fog
-            scene = new THREE.Scene();
-            scene.fog = new THREE.FogExp2(0x020205, 0.0095);
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const MODEL='qwen/qwen3.8-27b';
+const STORE='forge_ai_studio_projects_v1';
+let apiKey='';
+let projects=[];
+let activeProjectId=null;
+let activeFilePath=null;
+let openFiles=[];
+let nameAction=null;
+let toastTimer=null;
 
-            camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 1000);
-            
-            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-            renderer.shadowMap.enabled = true;
-            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-            renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 1.4;
-            container.appendChild(renderer.domElement);
-
-            // 2. Midnight Atmosphere Illumination Matrix
-            const ambient = new THREE.AmbientLight(0x080816, 1.2);
-            scene.add(ambient);
-
-            const moonLight = new THREE.DirectionalLight(0x334477, 1.8);
-            moonLight.position.set(30, 60, 40);
-            scene.add(moonLight);
-
-            // 3. Populate Level Architecture
-            createHighway();
-            createPlayerCar();
-            spawnInitialTraffic();
-
-            // Set up aggressive wide-angle pursuit cam positioning
-            camera.position.set(0, 3.8, 8.5);
-            camera.lookAt(new THREE.Vector3(0, 1.2, -20));
-
-            // 4. Hook Event Listeners
-            window.addEventListener('keydown', e => handleInput(e, true));
-            window.addEventListener('keyup', e => handleInput(e, false));
-            window.addEventListener('resize', onResize);
-
-            // 5. Ignition Loop
-            animate();
-        }
-
-        // --- UPGRADED PROCEDURAL HYPERCAR SPEC-DESIGN ---
-        function createVehicle(paintColor, isPlayer = false) {
-            const car = new THREE.Group();
-
-            // Next-Gen Metallic Clearcoat Specular Materials
-            const bodyMat = new THREE.MeshStandardMaterial({
-                color: paintColor,
-                roughness: 0.04,
-                metalness: 0.95,
-                clearcoat: 1.0,
-                clearcoatRoughness: 0.02
-            });
-
-            const trimMat = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.6, metalness: 0.2 });
-            const windowMat = new THREE.MeshStandardMaterial({ color: 0x020205, roughness: 0.05, metalness: 0.95 });
-            const wheelRimMat = new THREE.MeshStandardMaterial({ color: 0xdddddd, roughness: 0.1, metalness: 1.0 });
-            const tireMat = new THREE.MeshStandardMaterial({ color: 0x111113, roughness: 0.85 });
-
-            // Base Carbon Aero Tray Splitter
-            const tray = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.15, 4.8), trimMat);
-            tray.position.y = 0.18;
-Use code with caution.
-car.add(tray);
-// Sculpted Main Monocoque Chassis
-const mainBody = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.65, 4.5), bodyMat);
-mainBody.position.y = 0.58;
-mainBody.castShadow = true;
-mainBody.receiveShadow = true;
-car.add(mainBody);
-// Flanted Aggressive Cabin Greenhouse
-const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.52, 2.1), windowMat);
-cabin.position.set(0, 1.08, -0.15);
-car.add(cabin);
-// Carbon Rear Wing Spoiler Array
-const wingStrutL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.3, 0.2), trimMat);
-wingStrutL.position.set(-0.8, 1.0, 2.0);
-const wingStrutR = wingStrutL.clone();
-wingStrutR.position.x = 0.8;
-const wingBlade = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.05, 0.4), trimMat);
-wingBlade.position.set(0, 1.15, 2.0);
-car.add(wingStrutL, wingStrutR, wingBlade);
-// Functional Wheel Hub Assembly Assemblies (With spinning geometry tags)
-const wheelGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.35, 24);
-wheelGeo.rotateZ(Math.PI / 2);
-// Decorative Spokes so rotation is visible
-const spokeGeo = new THREE.BoxGeometry(0.8, 0.08, 0.25);
-const wheelPositions = [
-{ name: 'rl', pos: [-1.08, 0.44, 1.35] },
-{ name: 'rr', pos: [1.08, 0.44, 1.35] },
-{ name: 'fl', pos: [-1.08, 0.44, -1.45] },
-{ name: 'fr', pos: [1.08, 0.44, -1.45] }
+const starterFiles=[
+ {path:'index.html',content:'<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>My Project</title>\n  <link rel="stylesheet" href="styles.css">\n</head>\n<body>\n  <main class="container">\n    <h1>Hello from FORGE AI</h1>\n    <p>Edit this project or ask the AI builder to create something new.</p>\n    <button id="hello">Click me</button>\n  </main>\n  <script src="app.js"><\/script>\n</body>\n</html>'},
+ {path:'styles.css',content:'*{box-sizing:border-box}\nbody{margin:0;font-family:Arial,sans-serif;background:#101827;color:#f5f7ff}\n.container{min-height:100vh;display:grid;place-content:center;text-align:center;padding:30px}\nh1{font-size:clamp(2rem,6vw,4rem)}\np{color:#aab6ce}\nbutton{padding:12px 18px;border:0;border-radius:9px;background:#8c68f4;color:white;cursor:pointer}'},
+ {path:'app.js',content:"document.querySelector('#hello')?.addEventListener('click',()=>alert('Your project is running!'));"}
 ];
-car.userData.wheels = [];
-wheelPositions.forEach(wSpec => {
-const wGroup = new THREE.Group();
-wGroup.position.set(...wSpec.pos);
-const tire = new THREE.Mesh(wheelGeo, tireMat);
-tire.castShadow = true;
-wGroup.add(tire);
-const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.36, 16), wheelRimMat);
-rim.rotateZ(Math.PI/2);
-wGroup.add(rim);
-const spoke = new THREE.Mesh(spokeGeo, trimMat);
-spoke.position.x = wSpec.pos[0] > 0 ? 0.18 : -0.18;
-wGroup.add(spoke);
-car.add(wGroup);
-car.userData.wheels.push(wGroup);
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function currentProject(){return projects.find(p=>p.id===activeProjectId)}
+function log(message,type=''){const line=document.createElement('div');line.className=type;line.textContent='['+new Date().toLocaleTimeString()+'] '+message;$('buildLog').appendChild(line);$('buildLog').scrollTop=$('buildLog').scrollHeight}
+function toast(message){const t=$('toast');t.textContent=message;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',2600)}
+function setStatus(message,state='good'){if(typeof state==='boolean')state=state?'error':'good';$('status').textContent='● '+message;$('status').style.color=state==='error'?'var(--red)':state==='busy'?'#f5c46b':'var(--green)'}
+function persist(){try{localStorage.setItem(STORE,JSON.stringify(projects))}catch(e){toast('Local storage is full. Export your ZIP to keep a backup.')}}
+function safePath(path){path=String(path||'').replace(/\\/g,'/').replace(/^\/+/, '').trim();if(!path||path.split('/').some(p=>p==='..'||p==='.'||!p))throw new Error('Invalid file path.');if(path.length>180)throw new Error('File path is too long.');return path}
+function normalizeFiles(files){if(!Array.isArray(files)||files.length===0)throw new Error('The AI did not return any project files.');if(files.length>60)throw new Error('The project exceeds the 60-file limit.');const seen=new Set();let total=0;return files.map(f=>{const path=safePath(f.path);if(seen.has(path))throw new Error('Duplicate file path: '+path);seen.add(path);if(typeof f.content!=='string')throw new Error('Invalid file content for '+path);total+=f.content.length;if(total>1500000)throw new Error('Project is too large (1.5 MB text limit).');return {path,content:f.content}})}
+function init(){
+ try{projects=JSON.parse(localStorage.getItem(STORE)||'[]');if(!Array.isArray(projects))projects=[]}
+ catch(e){projects=[]}
+ if(!projects.length){
+  const p={id:uid(),name:'Welcome Project',files:starterFiles.map(x=>({...x})),updated:Date.now()};
+  projects=[p];
+ }
+ activeProjectId=projects[0].id;
+ openFiles=['index.html'];
+ activeFilePath='index.html';
+ persist();
+ renderAll();
+ showView('split');
+ log('Workspace restored.');
+}
+function newProject(){
+ const p={id:uid(),name:'Untitled Project',files:[],updated:Date.now()};
+ projects.unshift(p);activeProjectId=p.id;openFiles=[];activeFilePath=null;
+ renderAll();clearPreview();persist();
+ openNameDialog('Project name','Name your project','Untitled Project',value=>{p.name=value;renderAll();persist()});
+}
+function selectProject(id){
+ saveActiveEditor();activeProjectId=id;
+ const p=currentProject();
+ openFiles=p?.files.length?[p.files[0].path]:[];
+ activeFilePath=openFiles[0]||null;
+ renderAll();
+ if(p?.files.some(f=>f.path.toLowerCase()==='index.html'))refreshPreview();
+ else clearPreview();
+}
+function renderAll(){renderProjects();renderTree();renderTabs();renderEditor();$('projectTitle').textContent=currentProject()?.name||'Untitled Project'}
+function renderProjects(){
+ const box=$('projectList');box.innerHTML='';
+ projects.forEach(p=>{
+  const b=document.createElement('div');
+  b.className='project-entry'+(p.id===activeProjectId?' active':'');
+  b.textContent='▣ '+p.name;b.title=p.name;b.onclick=()=>selectProject(p.id);
+  box.appendChild(b);
+ });
+}
+function fileIcon(path){const ext=path.split('.').pop().toLowerCase();return ({html:'◇',css:'▤',js:'⌘',ts:'⌘',json:'{}',md:'M',py:'🐍',svg:'◇',txt:'T',xml:'◇'})[ext]||'·'}
+function renderTree(){
+ const box=$('fileTree');box.innerHTML='';const p=currentProject();if(!p)return;
+ if(!p.files.length){box.textContent='No files yet';return}
+ const folders=new Set();
+ p.files.forEach(f=>{const parts=f.path.split('/');for(let i=1;i<parts.length;i++)folders.add(parts.slice(0,i).join('/'))});
+ const rows=[];
+ [...folders].sort().forEach(path=>rows.push({path,dir:true,depth:path.split('/').length-1}));
+ p.files.slice().sort((a,b)=>a.path.localeCompare(b.path)).forEach(f=>rows.push({path:f.path,dir:false,depth:f.path.split('/').length-1}));
+ rows.sort((a,b)=>{const aa=a.path.toLowerCase(),bb=b.path.toLowerCase();return aa.localeCompare(bb)||Number(b.dir)-Number(a.dir)});
+ rows.forEach(r=>{
+  const row=document.createElement('div');
+  row.className='tree-row'+(r.dir?' dir':'')+(!r.dir&&r.path===activeFilePath?' active':'');
+  row.style.paddingLeft=(7+r.depth*12)+'px';
+  const icon=document.createElement('span');icon.className='file-icon';icon.textContent=r.dir?'▸':fileIcon(r.path);
+  const label=document.createElement('span');label.className=r.dir?'dir-name':'file-name';label.textContent=r.path.split('/').pop();
+  row.append(icon,label);row.title=r.path;if(!r.dir)row.onclick=()=>openFile(r.path);
+  box.appendChild(row);
+ });
+}
+function renderTabs(){
+ const box=$('editorTabs');box.innerHTML='';
+ openFiles.forEach(path=>{
+  const tab=document.createElement('div');tab.className='editor-tab'+(path===activeFilePath?' active':'');
+  tab.textContent=fileIcon(path)+' '+path.split('/').pop();
+  tab.onclick=()=>openFile(path);
+  const x=document.createElement('button');x.textContent='×';
+  x.onclick=e=>{e.stopPropagation();closeFile(path)};
+  tab.appendChild(x);box.appendChild(tab);
+ });
+}
+function findFile(path){return currentProject()?.files.find(f=>f.path===path)}
+function openFile(path){saveActiveEditor();if(!findFile(path))return;if(!openFiles.includes(path))openFiles.push(path);activeFilePath=path;renderTabs();renderEditor();renderTree()}
+function closeFile(path){saveActiveEditor();openFiles=openFiles.filter(x=>x!==path);if(activeFilePath===path)activeFilePath=openFiles.at(-1)||null;renderTabs();renderEditor()}
+function saveActiveEditor(){const f=findFile(activeFilePath);if(f){f.content=$('editor').value;currentProject().updated=Date.now();persist()}}
+function renderEditor(){
+ const f=findFile(activeFilePath);
+ $('editor').value=f?.content||'';
+ $('filePathLabel').textContent=f?.path||'No file selected';
+ const ext=f?.path.split('.').pop()||'text';
+ $('editorLanguage').textContent=ext.toUpperCase();
+ updateEditorStats();
+}
+function updateEditorStats(){const v=$('editor').value;$('editorStats').textContent=v.split('\n').length+' lines · '+v.length+' characters'}
+$('editor').addEventListener('input',()=>{
+ const f=findFile(activeFilePath);
+ if(f){f.content=$('editor').value;currentProject().updated=Date.now();persist()}
+ updateEditorStats();
 });
-// Lighting Clusters
-const emitterMatHead = new THREE.MeshBasicMaterial({ color: 0xffffff });
-const emitterMatTail = new THREE.MeshBasicMaterial({ color: 0xaa0000 });
-// Tail strips
-const tailLightL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.08, 0.1), emitterMatTail);
-tailLightL.position.set(-0.78, 0.72, 2.26);
-const tailLightR = tailLightL.clone();
-tailLightR.position.x = 0.78;
-car.add(tailLightL, tailLightR);
-car.userData.tailLights = [tailLightL, tailLightR];
-// Headlight strips
-const headLightL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.06, 0.1), emitterMatHead);
-headLightL.position.set(-0.78, 0.58, -2.26);
-const headLightR = headLightL.clone();
-headLightR.position.x = 0.78;
-car.add(headLightL, headLightR);
-return car;
-}
-function createPlayerCar() {
-playerCar = createVehicle(0x00ffcc, true); // Acidic Cyan Paint Profile
-scene.add(playerCar);
-}
-// --- CYBER HIGHWAY ARCHITECTURE ENGINE ---
-function createHighway() {
-const hwWidth = laneWidth * totalLanes;
-const hwLength = 1200;
-const roadGeo = new THREE.PlaneGeometry(hwWidth, hwLength);
-const roadMat = new THREE.MeshStandardMaterial({
-color: 0x09090d,
-roughness: 0.5,
-metalness: 0.3
+$('editor').addEventListener('keydown',e=>{
+ if(e.key==='Tab'){
+  e.preventDefault();const el=e.target,start=el.selectionStart,end=el.selectionEnd;
+  el.setRangeText('  ',start,end,'end');el.dispatchEvent(new Event('input'));
+ }
+ if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveActiveEditor();toast('Project saved locally')}
 });
-highway = new THREE.Mesh(roadGeo, roadMat);
-highway.rotation.x = -Math.PI / 2;
-highway.position.set(0, 0, -hwLength / 4);
-highway.receiveShadow = true;
-scene.add(highway);
-// Neon glowing boundary walls
-const wallMatL = new THREE.MeshBasicMaterial({ color: 0xff0055 });
-const wallMatR = new THREE.MeshBasicMaterial({ color: 0x00ffcc });
-const barrierL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.4, hwLength), wallMatL);
-barrierL.position.set(-hwWidth/2, 0.2, -hwLength/4);
-const barrierR = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.4, hwLength), wallMatR);
-barrierR.position.set(hwWidth/2, 0.2, -hwLength/4);
-scene.add(barrierL, barrierR);
-// Dash Markings Configuration
-const lineMat = new THREE.MeshStandardMaterial({ color: 0x334466, roughness: 1.0, emissive: 0x111c33 });
-for(let i = 1; i < totalLanes; i++) {
-const lineX = -hwWidth/2 + (i * laneWidth);
-for(let z = 200; z > -1000; z -= 18) {
-const marker = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 5.0), lineMat);
-marker.rotation.x = -Math.PI / 2;
-marker.position.set(lineX, 0.015, z);
-scene.add(marker);
+function addFile(){
+ openNameDialog('Create file','Relative file path','src/new-file.js',value=>{
+  const p=currentProject();
+  if(p.files.some(f=>f.path===value)){toast('That file already exists.');return}
+  p.files.push({path:value,content:''});openFile(value);renderAll();persist();log('Created '+value,'ok');
+ });
 }
+function renameCurrentFile(){
+ if(!activeFilePath)return toast('Select a file first.');
+ openNameDialog('Rename file','New relative file path',activeFilePath,value=>{
+  const p=currentProject();
+  if(p.files.some(f=>f.path===value))return toast('A file with that path already exists.');
+  const f=findFile(activeFilePath);f.path=value;
+  openFiles=openFiles.map(x=>x===activeFilePath?value:x);
+  activeFilePath=value;renderAll();persist();log('Renamed file to '+value,'ok');
+ });
 }
-// Endless Generative Synthwave Light Poles along the margin bounds
-for(let z = 200; z > -1000; z -= 65) {
-createLightPole(-hwWidth/2 - 2, z, 0xff0055);
-createLightPole(hwWidth/2 + 2, z, 0x00ffcc);
+function deleteCurrentFile(){
+ if(!activeFilePath)return;
+ const path=activeFilePath;if(!confirm('Delete '+path+'?'))return;
+ const p=currentProject();p.files=p.files.filter(f=>f.path!==path);
+ openFiles=openFiles.filter(x=>x!==path);activeFilePath=openFiles.at(-1)||null;
+ renderAll();persist();log('Deleted '+path);
 }
+function openNameDialog(title,label,value,callback){
+ nameAction=callback;$('nameTitle').textContent=title;
+ $('nameLabel').textContent=label;$('nameInput').value=value;
+ $('nameOverlay').style.display='flex';$('nameInput').focus();
 }
-function createLightPole(x, z, colorHex) {
-const poleGroup = new THREE.Group();
-poleGroup.position.set(x, 0, z);
-const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 11), new THREE.MeshStandardMaterial({color:0x111116}));
-pole.position.y = 5.5;
-poleGroup.add(pole);
-const arm = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 0.08), new THREE.MeshStandardMaterial({color:0x111116}));
-arm.position.set(x > 0 ? -0.9 : 0.9, 11, 0);
-poleGroup.add(arm);
-const luminaire = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.15, 0.4), new THREE.MeshBasicMaterial({color: colorHex}));
-luminaire.position.set(x > 0 ? -1.8 : 1.8, 10.9, 0);
-poleGroup.add(luminaire);
-scene.add(poleGroup);
-neonPoles.push(poleGroup);
+function closeNameDialog(){$('nameOverlay').style.display='none';nameAction=null}
+function confirmNameDialog(){
+ try{const value=safePath($('nameInput').value);const cb=nameAction;closeNameDialog();cb?.(value)}
+ catch(e){toast(e.message)}
 }
-// --- DYNAMIC INTELLIGENT TRAFFIC ALGORITHMS ---
-function spawnInitialTraffic() {
-const palette = [0xff1144, 0x3366ff, 0xffbb00, 0xededff, 0x7700ff, 0xff6600];
-for (let i = 0; i < 14; i++) {
-const color = palette[Math.floor(Math.random() * palette.length)];
-const npc = createVehicle(color, false);
-resetNPCCar(npc);
-npc.position.z = -60 - (i * 38); // Distributed scatter allocation
-scene.add(npc);
-traffic.push(npc);
+function showView(view){
+ const split=view==='split';
+ $('editorPane').style.display=(view==='editor'||split)?'flex':'none';
+ $('previewPane').style.display=(view==='preview'||split)?'flex':'none';
+ $('workArea').style.gridTemplateColumns=split?'repeat(2,minmax(0,1fr))':'minmax(0,1fr)';
+ $('editorTab').classList.toggle('active',view==='editor');
+ $('previewTab').classList.toggle('active',view==='preview');
+ $('splitTab').classList.toggle('active',split);
+ if(view==='preview'||split)refreshPreview();
 }
+function clearPreview(){
+ $('previewMount').innerHTML='<div class="preview-empty"><div><strong>✦ No website preview yet</strong>Add an index.html file or generate a website project.</div></div>';
+ $('previewStatus').textContent='Waiting to run';
 }
-function resetNPCCar(npc) {
-const assignedLane = Math.floor(Math.random() * totalLanes);
-const totalWidth = laneWidth * totalLanes;
-npc.position.x = -totalWidth / 2 + (assignedLane * laneWidth) + (laneWidth / 2);
-npc.position.z = playerCar.position.z - 300 - (Math.random() * 140);
-// Enhanced behavior modeling profiles
-npc.userData = {
-speed: 42 + Math.random() * 38,
-lane: assignedLane,
-targetX: npc.position.x,
-isChangingLane: false,
-laneChangeTimer: Math.random() * 5 + 2, // Changes lanes dynamically every couple seconds
-closeCallTriggered: false
-};
+function refreshPreview(){
+ saveActiveEditor();
+ const p=currentProject();if(!p)return;
+ const htmlFile=p.files.find(f=>f.path.toLowerCase()==='index.html')||p.files.find(f=>f.path.toLowerCase().endsWith('.html'));
+ if(!htmlFile){toast('Add an index.html file to preview this project.');return}
+ let html=htmlFile.content;
+ const cssFiles=p.files.filter(f=>f.path.toLowerCase().endsWith('.css'));
+ const jsFiles=p.files.filter(f=>f.path.toLowerCase().endsWith('.js'));
+ const escapeRE=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ cssFiles.forEach(f=>{
+  const base=escapeRE(f.path.split('/').pop());
+  const pattern=new RegExp(`<link\\b(?=[^>]*href=["'](?:\\./)?(?:[^"']*/)?${base}["'])[^>]*>`,'gi');
+  html=html.replace(pattern,'');
+ });
+ jsFiles.forEach(f=>{
+  const base=escapeRE(f.path.split('/').pop());
+  const pattern=new RegExp(`<script\\b(?=[^>]*src=["'](?:\\./)?(?:[^"']*/)?${base}["'])[^>]*>\\s*<\\/script>`,'gi');
+  html=html.replace(pattern,'');
+ });
+ const style=cssFiles.map(f=>'/* '+f.path+' */\n'+f.content).join('\n');
+ const scripts=jsFiles.map(f=>'\n// '+f.path+'\n'+f.content).join('\n');
+ if(style){
+  const block='<style>\n'+style+'\n</style>';
+  html=/<\/head>/i.test(html)?html.replace(/<\/head>/i,block+'</head>'):block+html;
+ }
+ if(scripts){
+  const block='<script>\n'+scripts+'\n<\/script>';
+  html=/<\/body>/i.test(html)?html.replace(/<\/body>/i,block+'</body>'):html+block;
+ }
+ $('previewMount').innerHTML='';
+ const frame=document.createElement('iframe');frame.className='preview-frame';
+ frame.setAttribute('sandbox','allow-scripts allow-forms allow-modals');frame.srcdoc=html;
+ $('previewMount').appendChild(frame);
+ $('previewStatus').textContent='Preview refreshed · '+new Date().toLocaleTimeString();
+ log('Preview rendered from '+htmlFile.path,'ok');
 }
-// --- IO INPUT MAPPING SUBSYSTEM ---
-function handleInput(e, isDown) {
-if (e.key in keys) keys[e.key] = isDown;
-if (e.code in keys) keys[e.code] = isDown;
+function downloadCurrentFile(){
+ saveActiveEditor();const f=findFile(activeFilePath);
+ if(!f)return toast('Select a file first.');
+ downloadBlob(f.path.split('/').pop(),f.content,'text/plain');
 }
-function onResize() {
-camera.aspect = window.innerWidth / window.innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(window.innerWidth, window.innerHeight);
+function downloadBlob(name,content,type){
+ const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-// --- CORE KINETIC SIMULATION MATRIX ---
-function animate() {
-if (!gameActive) return;
-requestAnimationFrame(animate);
-globalTime += 0.016;
-// 1. Redline & Acceleration Math (RPM Simulation Mapping)
-let currentTargetSpeed = baseSpeed;
-if (keys.w || keys.ArrowUp) {
-currentTargetSpeed = maxSpeed;
-camVibration = THREE.MathUtils.lerp(camVibration, 0.16, 0.08);
-} else {
-camVibration = THREE.MathUtils.lerp(camVibration, 0.03, 0.1);
+async function exportZip(){
+ saveActiveEditor();const p=currentProject();
+ if(!p?.files.length)return toast('This project has no files to export.');
+ if(!window.JSZip)return toast('ZIP library failed to load. Check your internet connection and reload.');
+ const zip=new JSZip();p.files.forEach(f=>zip.file(f.path,f.content));
+ zip.file('FORGE-PROJECT-INFO.txt','Project: '+p.name+'\nCreated with FORGE AI Studio\n');
+ try{
+  setStatus('Building ZIP');const blob=await zip.generateAsync({type:'blob'});
+  downloadBlob((p.name||'forge-project').replace(/[^a-z0-9-_]+/gi,'-')+'.zip',blob,'application/zip');
+  setStatus('ZIP downloaded');log('Exported '+p.files.length+' files to ZIP','ok');
+ }catch(e){setStatus('ZIP export failed',true);log(e.message,'err')}
 }
-speed = THREE.MathUtils.lerp(speed, currentTargetSpeed, 0.035);
-// Update UI Gauges
-const calculatedVelocityScale = speed * 0.0052;
-score += Math.floor(calculatedVelocityScale * 0.6);
-document.getElementById('score-val').innerText = score.toString().padStart(6, '0');
-document.getElementById('speed-val').innerText = Math.floor(speed);
-const rpmPercentage = ((speed - baseSpeed) / (maxSpeed - baseSpeed)) * 100;
-document.getElementById('rpm-bar').style.width = ${Math.max(12, rpmPercentage)}%;
-// Endless Scenery Recycler
-highway.position.z += calculatedVelocityScale;
-if (highway.position.z > 200) highway.position.z = 0;
-neonPoles.forEach(pole => {
-pole.position.z += calculatedVelocityScale;
-if (pole.position.z > 40) pole.position.z = -800; // Loop poles right back down out of visibility range
+function importZip(){if(!window.JSZip)return toast('ZIP library is unavailable.');$('zipInput').click()}
+$('zipInput').addEventListener('change',async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{
+  const zip=await JSZip.loadAsync(file);const files=[];
+  for(const [path,item] of Object.entries(zip.files)){
+   if(item.dir||path.startsWith('__MACOSX/'))continue;
+   if(files.length>=60)throw new Error('ZIP contains more than 60 files.');
+   if(item._data?.uncompressedSize>300000)throw new Error('A ZIP file contains an item over 300 KB. Import smaller source-only projects.');
+   if(!/\.(html?|css|js|mjs|cjs|ts|tsx|jsx|json|md|txt|xml|svg|py|java|c|h|cpp|cs|php|rb|go|rs|yml|yaml|toml|ini|sh|bat|sql|csv|gitignore)$/i.test(path))throw new Error('This version imports text/source files only. Binary asset not imported: '+path);
+   const content=await item.async('string');
+   if(content.length>300000)throw new Error('A source file is larger than 300 KB: '+path);
+   files.push({path,content});
+  }
+  const p={id:uid(),name:file.name.replace(/\.zip$/i,''),files:normalizeFiles(files),updated:Date.now()};
+  projects.unshift(p);activeProjectId=p.id;
+  openFiles=files.length?[files[0].path]:[];activeFilePath=openFiles[0]||null;
+  persist();renderAll();
+  if(files.some(f=>f.path.toLowerCase()==='index.html'))refreshPreview();else clearPreview();
+  log('Imported '+files.length+' files from '+file.name,'ok');toast('Project imported');
+ }catch(err){toast('Import failed: '+err.message)}
+ e.target.value='';
 });
-// 2. Interactive Body Physics & Rolling Steer Calcs
-const trackBoundaries = (laneWidth * totalLanes) / 2 - 1.15;
-let brakeActive = false;
-if (keys.a || keys.ArrowLeft) {
-targetLaneX -= 0.32;
-playerCar.rotation.y = THREE.MathUtils.lerp(playerCar.rotation.y, 0.14, 0.18);
-playerCar.rotation.z = THREE.MathUtils.lerp(playerCar.rotation.z, 0.06, 0.18); // Centrifugal body lean
-} else if (keys.d || keys.ArrowRight) {
-targetLaneX += 0.32;
-playerCar.rotation.y = THREE.MathUtils.lerp(playerCar.rotation.y, -0.14, 0.18);
-playerCar.rotation.z = THREE.MathUtils.lerp(playerCar.rotation.z, -0.06, 0.18);
-} else {
-playerCar.rotation.y = THREE.MathUtils.lerp(playerCar.rotation.y, 0, 0.14);
-playerCar.rotation.z = THREE.MathUtils.lerp(playerCar.rotation.z, 0, 0.14);
+function openSettings(){$('settingsOverlay').style.display='flex'}
+function closeSettings(){$('settingsOverlay').style.display='none'}
+function saveApiKey(){
+ apiKey=$('apiKey').value.trim();closeSettings();
+ setStatus(apiKey?'API key loaded':'API key missing',!apiKey);
+ if(apiKey)log('API key stored in page memory','ok');
 }
-targetLaneX = THREE.MathUtils.clamp(targetLaneX, -trackBoundaries, trackBoundaries);
-playerCar.position.x = THREE.MathUtils.lerp(playerCar.position.x, targetLaneX, 0.18);
-// Wheel Spin Rotation Engine
-playerCar.userData.wheels.forEach(w => w.rotation.x -= (speed * 0.0015));
-// Dynamic brake lights illumination logic
-playerCar.userData.tailLights.forEach(light => {
-light.material.color.setHex(brakeActive ? 0xff0000 : 0xaa0000);
+async function testConnection(){
+ apiKey=$('apiKey').value.trim()||apiKey;
+ if(!apiKey)return toast('Enter your Groq API key first.');
+ try{
+  setStatus('Testing connection');
+  const r=await fetch('https://api.groq.com/openai/v1/models',{headers:{Authorization:'Bearer '+apiKey}});
+  const d=await r.json();if(!r.ok)throw new Error(d.error?.message||r.status);
+  const found=(d.data||[]).some(m=>m.id===MODEL);
+  setStatus(found?'Groq connected':'Connected; check model access',!found);
+  toast(found?'Groq connection and Qwen model found.':'API works, but Qwen 3.8 was not in the model list.');
+ }catch(e){setStatus('Connection failed',true);toast(e.message)}
+}
+async function groqJSON(system,user,maxTokens=16000){
+ if(!apiKey)throw new Error('Add your Groq API key in Settings first.');
+ const body={
+  model:MODEL,
+  messages:[{role:'system',content:system},{role:'user',content:user}],
+  temperature:0.6,
+  max_completion_tokens:maxTokens,
+  reasoning_effort:'high',
+  reasoning_format:'hidden',
+  response_format:{type:'json_object'}
+ };
+ const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+  method:'POST',
+  headers:{'Content-Type':'application/json',Authorization:'Bearer '+apiKey},
+  body:JSON.stringify(body)
+ });
+ const data=await r.json();
+ if(!r.ok)throw new Error(data.error?.message||'Groq API request failed ('+r.status+')');
+ const content=data.choices?.[0]?.message?.content;
+ if(!content)throw new Error('The model returned an empty response.');
+ let parsed;
+ try{parsed=JSON.parse(content)}
+ catch(e){
+  const clean=content.replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
+  parsed=JSON.parse(clean);
+ }
+ return parsed;
+}
+const PROJECT_SYSTEM=`You are FORGE AI, a senior full-stack software engineer operating a small in-browser project builder. Return ONLY valid JSON, no markdown fences or prose. Required shape: {"projectName":"Short name","files":[{"path":"index.html","content":"complete file contents"}]}. Generate a complete working project, not pseudocode or placeholders. For website projects include index.html and separate styles.css and app.js when useful. Use relative paths, no absolute paths, no ../ traversal, no secrets, and no backend credentials. Keep all files text-based, self-contained where practical, responsive, accessible, and polished. Include useful comments. Make sure references between files match exactly. Maximum 40 files. The HTML preview runs in a sandboxed iframe. Never claim the project was executed or tested. Do not return extra keys unless needed.`;
+async function generateProject(){
+ const prompt=$('buildPrompt').value.trim();if(!prompt)return toast('Describe the project first.');
+ const btn=$('generateBtn');btn.disabled=true;btn.textContent='Thinking...';
+ setStatus('Qwen is building','busy');log('Starting new project generation with Qwen 3.8 27B · HIGH');
+ try{
+  const result=await groqJSON(PROJECT_SYSTEM,'Create a complete project from this brief:\n'+prompt+'\nReturn projectName and files array.',16000);
+  const files=normalizeFiles(result.files);
+  const p={id:uid(),name:String(result.projectName||'FORGE Project').slice(0,60),files,updated:Date.now()};
+  projects.unshift(p);activeProjectId=p.id;
+  openFiles=files.map(f=>f.path).filter(path=>['index.html','styles.css','app.js'].includes(path)).slice(0,5);
+  if(!openFiles.length)openFiles=[files[0].path];
+  activeFilePath=openFiles[0];persist();renderAll();refreshPreview();
+  setStatus('Project generated');log('Generated '+p.name+' with '+files.length+' files','ok');toast('Project created: '+p.name);
+ }catch(e){setStatus('Build failed',true);log('Build failed: '+e.message,'err');toast(e.message)}
+ finally{btn.disabled=false;btn.textContent='✦ Generate project'}
+}
+async function modifyProject(){
+ const instruction=$('buildPrompt').value.trim();if(!instruction)return toast('Describe what you want changed.');
+ saveActiveEditor();const p=currentProject();if(!p?.files.length)return toast('Create a project first.');
+ setStatus('Updating project','busy');log('Sending project files and change request to Qwen');
+ try{
+  const payload={projectName:p.name,files:p.files};
+  const user='Apply these changes to the existing project. Return the COMPLETE updated project file set, preserving unchanged files.\nCHANGE REQUEST:\n'+instruction+'\nCURRENT PROJECT JSON:\n'+JSON.stringify(payload);
+  const result=await groqJSON(PROJECT_SYSTEM,user,16000);
+  const files=normalizeFiles(result.files);
+  p.files=files;p.name=String(result.projectName||p.name).slice(0,60);p.updated=Date.now();
+  openFiles=openFiles.filter(path=>files.some(f=>f.path===path));
+  if(!openFiles.length)openFiles=[files.find(f=>f.path==='index.html')?.path||files[0].path];
+  activeFilePath=openFiles[0];persist();renderAll();refreshPreview();
+  setStatus('Project updated');log('Updated '+p.name+' · '+files.length+' files','ok');toast('Project updated');
+ }catch(e){setStatus('Update failed',true);log('Update failed: '+e.message,'err');toast(e.message)}
+}
+async function explainProject(){
+ saveActiveEditor();const p=currentProject();if(!p?.files.length)return toast('Create a project first.');
+ const f=findFile(activeFilePath)||p.files[0];setStatus('Analyzing project','busy');
+ try{
+  const context=p.files.map(x=>'FILE '+x.path+'\n'+x.content.slice(0,12000)).join('\n\n');
+  const answer=await groqJSON('Return JSON with keys summary, architecture, findings, recommendations. Be accurate and do not claim execution.','Project: '+p.name+'\nSelected file: '+f.path+'\n'+context,5000);
+  const explanation=Object.entries(answer).map(([k,v])=>k.toUpperCase()+':\n'+(typeof v==='string'?v:JSON.stringify(v,null,2))).join('\n\n');
+  $('analysisText').value=explanation;$('analysisOverlay').style.display='flex';
+  setStatus('Analysis complete');log('Project analysis complete','ok');
+ }catch(e){setStatus('Analysis failed','error');log('Analysis failed: '+e.message,'err');toast(e.message)}
+}
+function closeAnalysis(){$('analysisOverlay').style.display='none'}
+async function copyAnalysis(){
+ try{await navigator.clipboard.writeText($('analysisText').value);toast('Analysis copied')}
+ catch(e){toast('Clipboard unavailable')}
+}
+$('buildPrompt').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')generateProject()});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){closeSettings();closeNameDialog()}
+ if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveActiveEditor();toast('Saved locally')}
 });
-// 3. AI Traffic Navigation Loop (Lane Switching Systems)
-traffic.forEach(npc => {
-const relativeVelocity = calculatedVelocityScale - (npc.userData.speed * 0.0052);
-npc.position.z += relativeVelocity;
-// Wheels rotation matching individual vehicle speeds
-npc.userData.wheels.forEach(w => w.rotation.x -= (npc.userData.speed * 0.0015));
-// AI Engine Decision Branch: Manage Lane Changing
-npc.userData.laneChangeTimer -= 0.016;
-if(npc.userData.laneChangeTimer <= 0 && !npc.userData.isChangingLane) {
-const decisionRoll = Math.random() > 0.4;
-if(decisionRoll) {
-let potentialNewLane = npc.userData.lane + (Math.random() > 0.5 ? 1 : -1);
-if(potentialNewLane >= 0 && potentialNewLane < totalLanes) {
-npc.userData.lane = potentialNewLane;
-const totalWidth = laneWidth * totalLanes;
-npc.userData.targetX = -totalWidth / 2 + (potentialNewLane * laneWidth) + (laneWidth / 2);
-npc.userData.isChangingLane = true;
+
+// ── FORGE chat experience ─────────────────────────────────────────────
+const FORGE_CHAT_STORE='forge_ai_chat_threads_v1';
+let forgeChats=[];
+let activeForgeChatId=null;
+let forgeChatAbort=null;
+let forgeChatBusy=false;
+let forgeChatAttachments=[];
+
+function forgeUid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function forgeActiveChat(){return forgeChats.find(c=>c.id===activeForgeChatId)}
+function forgePersistChats(){
+ try{localStorage.setItem(FORGE_CHAT_STORE,JSON.stringify(forgeChats.slice(0,100)))}
+ catch(e){toast('Chat history storage is full. Export or delete older conversations.')}
 }
+function forgeNewChat(){
+ if(forgeChatBusy)forgeStopChat();
+ const c={id:forgeUid(),title:'New chat',messages:[],updated:Date.now()};
+ forgeChats.unshift(c);activeForgeChatId=c.id;
+ forgePersistChats();forgeRenderThreads();forgeRenderMessages();
+ $('forgeChatInput').focus();
+ if(window.innerWidth<=600)$('chatSidebar').classList.remove('mobile-open');
 }
-npc.userData.laneChangeTimer = Math.random() * 6 + 3; // Reset clock
+function forgeSelectChat(id){
+ if(forgeChatBusy)forgeStopChat();
+ activeForgeChatId=id;forgeRenderThreads();forgeRenderMessages();
+ if(window.innerWidth<=600)$('chatSidebar').classList.remove('mobile-open');
 }
-// Interpolate AI towards execution trajectories smoothly
-if(npc.userData.isChangingLane) {
-npc.position.x = THREE.MathUtils.lerp(npc.position.x, npc.userData.targetX, 0.04);
-// Light angle simulation relative to turning
-npc.rotation.y = THREE.MathUtils.lerp(npc.rotation.y, (npc.userData.targetX - npc.position.x) * 0.15, 0.1);
-if(Math.abs(npc.position.x - npc.userData.targetX) < 0.05) {
-npc.userData.isChangingLane = false;
+function forgeDeleteChat(id,e){
+ e?.stopPropagation();
+ forgeChats=forgeChats.filter(c=>c.id!==id);
+ if(activeForgeChatId===id){
+  activeForgeChatId=forgeChats[0]?.id||null;
+  if(!activeForgeChatId)forgeNewChat();
+ }
+ forgePersistChats();forgeRenderThreads();forgeRenderMessages();
 }
-} else {
-npc.rotation.y = THREE.MathUtils.lerp(npc.rotation.y, 0, 0.1);
+function forgeRenderThreads(){
+ const box=$('forgeChatThreads');box.innerHTML='';
+ const query=($('forgeChatSearch')?.value||'').toLowerCase();
+ forgeChats.sort((a,b)=>b.updated-a.updated).forEach(c=>{
+  if(!c.title.toLowerCase().includes(query))return;
+  const row=document.createElement('div');
+  row.className='chat-thread'+(c.id===activeForgeChatId?' active':'');
+  const name=document.createElement('span');name.className='chat-thread-name';name.textContent=c.title;
+  const del=document.createElement('button');del.className='chat-thread-delete';del.textContent='×';del.title='Delete chat';
+  del.onclick=e=>forgeDeleteChat(c.id,e);
+  row.append(name,del);row.onclick=()=>forgeSelectChat(c.id);
+  box.appendChild(row);
+ });
 }
-// Recycle passed elements safely out ahead
-if (npc.position.z > 25) {
-resetNPCCar(npc);
+function forgeEscape(s){return String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+function forgeMarkdown(text){
+ const blocks=[];
+ let source=String(text||'').replace(/```([\w.+-]*)\n?([\s\S]*?)```/g,(_,lang,code)=>{
+  const i=blocks.length;blocks.push({lang:lang||'code',code});
+  return '\u0000FORGECODE'+i+'\u0000';
+ });
+ source=forgeEscape(source);
+ source=source.replace(/^### (.*)$/gm,'<h3>$1</h3>')
+  .replace(/^## (.*)$/gm,'<h2>$1</h2>')
+  .replace(/^# (.*)$/gm,'<h1>$1</h1>')
+  .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+  .replace(/\*(.*?)\*/g,'<em>$1</em>')
+  .replace(/`([^`]+)`/g,'<code>$1</code>')
+  .replace(/^&gt; (.*)$/gm,'<blockquote>$1</blockquote>')
+  .replace(/^[-*] (.*)$/gm,'<li>$1</li>')
+  .replace(/(?:<li>.*?<\/li>\n?)+/gs,m=>'<ul>'+m+'</ul>')
+  .replace(/\n/g,'<br>');
+ source=source.replace(/\u0000FORGECODE(\d+)\u0000/g,(_,n)=>{
+  const b=blocks[Number(n)];
+  return '<div class="chat-code"><div class="chat-code-head"><span>'+forgeEscape(b.lang.toUpperCase())+'</span><button onclick="forgeCopyCode(this)">Copy code</button></div><pre><code>'+forgeEscape(b.code.trim())+'</code></pre></div>';
+ });
+ return source;
 }
-// 4. Hitbox Collision Calculus Matrix
-const longitudinalSpacing = Math.abs(playerCar.position.x - npc.position.x);
-const latitudinalSpacing = Math.abs(playerCar.position.z - npc.position.z);
-if (longitudinalSpacing < 1.75 && latitudinalSpacing < 4.2) {
-endSession();
+function forgeMessageNode(message){
+ const row=document.createElement('div');row.className='chat-message '+message.role;
+ const avatar=document.createElement('div');avatar.className='chat-avatar';avatar.textContent=message.role==='user'?'U':'F';
+ const bubble=document.createElement('div');bubble.className='chat-bubble';
+ bubble.innerHTML=forgeMarkdown(message.content);
+ if(message.role==='assistant'){
+  const tools=document.createElement('div');tools.className='chat-message-tools';
+  const copy=document.createElement('button');copy.textContent='Copy';copy.onclick=()=>forgeCopy(message.content);
+  tools.append(copy);bubble.append(tools);
+ }
+ row.append(avatar,bubble);
+ return {row,bubble};
 }
-// Close Call Whiteline detection scoring logic
-if (longitudinalSpacing < 2.05 && latitudinalSpacing < 4.4 && !npc.userData.closeCallTriggered && latitudinalSpacing > 2.8) {
-npc.userData.closeCallTriggered = true;
-triggerComboEvent();
+function forgeRenderMessages(){
+ const c=forgeActiveChat();const box=$('forgeChatMessages');box.innerHTML='';
+ const messages=c?.messages||[];
+ $('forgeChatWelcome').style.display=messages.length?'none':'block';
+ messages.forEach(m=>box.appendChild(forgeMessageNode(m).row));
+ $('forgeChatScroll').scrollTop=$('forgeChatScroll').scrollHeight;
 }
+function forgeSaveActive(){
+ const c=forgeActiveChat();if(!c)return;
+ c.updated=Date.now();forgePersistChats();forgeRenderThreads();
+}
+function forgeSuggest(text){
+ $('forgeChatInput').value=text;forgeChatInputResize();$('forgeChatInput').focus();
+}
+function forgeChatInputResize(){
+ const el=$('forgeChatInput');el.style.height='auto';el.style.height=Math.min(el.scrollHeight,170)+'px';
+}
+function forgeSetBusy(value){
+ forgeChatBusy=value;const b=$('forgeChatSend');
+ b.textContent=value?'■':'↑';b.classList.toggle('stop',value);
+ b.title=value?'Stop generating':'Send message';
+ b.onclick=value?forgeStopChat:forgeChatSend;
+}
+function forgeChatSystem(){
+ return `You are FORGE AI, a capable, friendly AI assistant focused on software development, coding, debugging, Minecraft Bedrock addon development, game creation, learning, and general problem solving. The active model is Qwen 3.8 27B with HIGH reasoning effort. Think carefully before responding, but do not reveal private hidden reasoning or internal chain-of-thought. Provide concise conclusions with useful explanations, assumptions, steps, and complete code when requested. Never claim you tested or executed code unless you actually did. Be honest about limitations. When the user asks to build a project, explain that they can open the Project Workspace to generate and edit a multi-file project.`;
+}
+async function forgeChatSend(){
+ if(forgeChatBusy)return;
+ if(!apiKey){openSettings();toast('Add your Groq API key in Settings first.');return}
+ let text=$('forgeChatInput').value.trim();
+ if(!text&&!forgeChatAttachments.length)return;
+ const attached=forgeChatAttachments.map(f=>'\n\n--- ATTACHED FILE: '+f.name+' ---\n'+f.content).join('');
+ text+=attached;forgeChatAttachments=[];forgeRenderAttachments();
+ $('forgeChatInput').value='';forgeChatInputResize();
+ let c=forgeActiveChat();
+ if(!c){c={id:forgeUid(),title:'New chat',messages:[],updated:Date.now()};forgeChats.unshift(c);activeForgeChatId=c.id}
+ c.messages.push({role:'user',content:text});
+ if(c.title==='New chat')c.title=text.replace(/\s+/g,' ').slice(0,42)+(text.length>42?'…':'');
+ forgePersistChats();forgeRenderThreads();forgeRenderMessages();
+ forgeSetBusy(true);setStatus('Qwen is thinking','busy');
+ forgeChatAbort=new AbortController();
+ const row=document.createElement('div');row.className='chat-message assistant';
+ const avatar=document.createElement('div');avatar.className='chat-avatar';avatar.textContent='F';
+ const bubble=document.createElement('div');bubble.className='chat-bubble chat-thinking';bubble.textContent='Thinking…';
+ row.append(avatar,bubble);$('forgeChatMessages').appendChild(row);
+ $('forgeChatScroll').scrollTop=$('forgeChatScroll').scrollHeight;
+ let answer='';
+ try{
+  const payload={
+   model:MODEL,
+   messages:[{role:'system',content:forgeChatSystem()},...c.messages.map(m=>({role:m.role,content:m.content}))],
+   temperature:0.6,
+   max_completion_tokens:8192,
+   reasoning_effort:'high',
+   reasoning_format:'hidden',
+   stream:true
+  };
+  const response=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+   method:'POST',
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+apiKey},
+   body:JSON.stringify(payload),
+   signal:forgeChatAbort.signal
+  });
+  if(!response.ok){
+   const data=await response.json().catch(()=>({}));
+   throw new Error(data.error?.message||'Groq request failed ('+response.status+')');
+  }
+  const reader=response.body.getReader();const decoder=new TextDecoder();let buffer='';
+  bubble.classList.remove('chat-thinking');bubble.textContent='';
+  while(true){
+   const {done,value}=await reader.read();if(done)break;
+   buffer+=decoder.decode(value,{stream:true});
+   const lines=buffer.split('\n');buffer=lines.pop();
+   for(const line of lines){
+    if(!line.startsWith('data:'))continue;
+    const data=line.slice(5).trim();if(data==='[DONE]')continue;
+    try{
+     const chunk=JSON.parse(data);
+     answer+=chunk.choices?.[0]?.delta?.content||'';
+     bubble.innerHTML=forgeMarkdown(answer);
+     $('forgeChatScroll').scrollTop=$('forgeChatScroll').scrollHeight;
+    }catch(e){}
+   }
+  }
+  if(answer)c.messages.push({role:'assistant',content:answer});
+  else if(forgeChatAbort?.signal.aborted)bubble.textContent='Generation stopped.';
+  else bubble.textContent='The model returned an empty response.';
+  setStatus(forgeChatAbort?.signal.aborted?'Generation stopped':'Connected');
+ }catch(e){
+  if(e.name==='AbortError'){
+   if(answer)c.messages.push({role:'assistant',content:answer});
+   else bubble.textContent='Generation stopped.';
+   setStatus('Stopped');
+  }else{
+   bubble.classList.remove('chat-thinking');bubble.textContent='FORGE error: '+e.message;
+   setStatus('API error','error');
+  }
+ }finally{
+  forgeChatAbort=null;forgeSetBusy(false);forgeSaveActive();forgeRenderThreads();
+  $('forgeChatScroll').scrollTop=$('forgeChatScroll').scrollHeight;
+ }
+}
+function forgeStopChat(){if(forgeChatAbort)forgeChatAbort.abort()}
+async function forgeCopy(text){
+ try{await navigator.clipboard.writeText(text);toast('Copied to clipboard')}
+ catch(e){toast('Clipboard access unavailable')}
+}
+function forgeCopyCode(button){
+ const code=button.closest('.chat-code').querySelector('code').innerText;
+ forgeCopy(code);button.textContent='Copied';
+}
+function forgeRenderAttachments(){
+ $('forgeAttachmentList').innerHTML=forgeChatAttachments.map((f,i)=>
+  '<span class="chat-attachment-chip">📄 '+forgeEscape(f.name)+' <button style="border:0;background:none;color:#ddd" onclick="forgeRemoveAttachment('+i+')">×</button></span>'
+ ).join('');
+}
+function forgeRemoveAttachment(i){forgeChatAttachments.splice(i,1);forgeRenderAttachments()}
+$('forgeChatFiles').addEventListener('change',async e=>{
+ for(const file of Array.from(e.target.files||[])){
+  if(file.size>250000){toast(file.name+' is over 250 KB; attach a smaller text file.');continue}
+  try{forgeChatAttachments.push({name:file.name,content:await file.text()})}
+  catch(err){toast('Could not read '+file.name)}
+ }
+ e.target.value='';forgeRenderAttachments();
 });
-// 5. Reactive Structural Camera Motion & Shake Vector
-camera.position.x = THREE.MathUtils.lerp(camera.position.x, playerCar.position.x * 0.75, 0.07);
-// Speed shaking algorithm mapping
-if(camVibration > 0.01) {
-camera.position.x += (Math.random() - 0.5) * camVibration;
-camera.position.y += (Math.random() - 0.5) * camVibration;
+function forgeVoiceInput(){
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Speech){toast('Voice input is not supported in this browser.');return}
+ const rec=new Speech();rec.lang='en-US';rec.interimResults=false;
+ rec.onresult=e=>{
+  const el=$('forgeChatInput');
+  el.value+=(el.value?' ':'')+e.results[0][0].transcript;
+  forgeChatInputResize();
+ };
+ rec.onerror=e=>toast('Voice input: '+e.error);
+ rec.start();
 }
-renderer.render(scene, camera);
+function forgeUseAsProject(){
+ const text=$('forgeChatInput').value.trim();
+ if(text)$('buildPrompt').value=text;
+ switchToProjects();
+ if(!text)toast('Describe the project in the AI builder below.');
 }
-// --- INTERFACE STATE CONTROLLERS ---
-function triggerComboEvent() {
-score += 1000;
-const notification = document.getElementById('combo-alert');
-notification.style.opacity = '1';
-notification.style.transform = 'translate(-50%, -50%) scale(1.05) rotate(-3deg)';
-setTimeout(() => {
-notification.style.opacity = '0';
-notification.style.transform = 'translate(-50%, -50%) scale(0.7)';
-}, 600);
+function forgeToggleSidebar(){$('chatSidebar').classList.toggle('mobile-open')}
+function switchToProjects(){
+ if(forgeChatBusy)forgeStopChat();
+ $('chatShell').classList.add('hidden');
+ $('projectStudio').style.display='grid';
+ renderAll();
 }
-function endSession() {
-gameActive = false;
-document.getElementById('final-score').innerText = score.toLocaleString();
-document.getElementById('game-over-screen').classList.add('active');
+function switchToChat(){
+ saveActiveEditor();
+ $('projectStudio').style.display='none';
+ $('chatShell').classList.remove('hidden');
+ forgeRenderThreads();forgeRenderMessages();
 }
-function resetGame() {
-score = 0;
-speed = baseSpeed;
-targetLaneX = 0;
-playerCar.position.set(0, 0, 0);
-playerCar.rotation.set(0, 0, 0);
-traffic.forEach(npc => {
-resetNPCCar(npc);
-npc.userData.closeCallTriggered = false;
+$('forgeChatInput').addEventListener('input',forgeChatInputResize);
+$('forgeChatInput').addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();forgeChatSend()}
 });
-document.getElementById('game-over-screen').classList.remove('active');
-gameActive = true;
-animate();
-}
-window.onload = init;
+forgeChats=[];
+try{
+ const saved=JSON.parse(localStorage.getItem(FORGE_CHAT_STORE)||'[]');
+ if(Array.isArray(saved))forgeChats=saved.filter(c=>c&&Array.isArray(c.messages));
+}catch(e){}
+if(!forgeChats.length)forgeChats=[{id:forgeUid(),title:'New chat',messages:[],updated:Date.now()}];
+activeForgeChatId=forgeChats[0].id;
+forgePersistChats();forgeRenderThreads();forgeRenderMessages();
+
+init();
+</script>
+</body>
+</html>
